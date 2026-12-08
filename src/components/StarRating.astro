@@ -3,12 +3,21 @@ import { clampRating, formatStarRating } from '../lib/ratings';
 
 interface Props {
     rating: number | null;
+    emptyLabel?: string;
 }
 
-const { rating } = Astro.props;
+const { rating, emptyLabel } = Astro.props;
 ---
 
-{rating !== null && (
+{rating === null ? (
+    emptyLabel && (
+        <div class="flex items-center">
+            <span class="bg-blue-500/20 text-blue-400 text-sm px-3 py-1 rounded-full" data-testid="game-rating">
+                {formatStarRating(rating, emptyLabel)}
+            </span>
+        </div>
+    )
+) : (
     <div class="flex items-center">
         <span class="bg-blue-500/20 text-blue-400 text-sm px-3 py-1 rounded-full" data-testid="game-rating">
             <span class="text-yellow-400">{formatStarRating(rating)}</span>

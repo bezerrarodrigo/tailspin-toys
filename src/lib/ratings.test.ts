@@ -19,6 +19,10 @@ describe('formatStarRating', () => {
         expect(formatStarRating(null)).toBe('Not yet rated');
     });
 
+    it('uses the supplied label when rating is null', () => {
+        expect(formatStarRating(null, 'Ainda sem classificação')).toBe('Ainda sem classificação');
+    });
+
     it('renders only full and empty stars for whole numbers', () => {
         expect(formatStarRating(0)).toBe('☆☆☆☆☆');
         expect(formatStarRating(3)).toBe('★★★☆☆');

@@ -24,6 +24,23 @@ test.describe('Game Listing and Navigation', () => {
     });
   });
 
+  test('should display a five-star rating on every game card', async ({ page }) => {
+    await page.goto('/');
+
+    const gameCards = page.getByTestId('game-card');
+    await expect(gameCards.first()).toBeVisible();
+
+    const cardCount = await gameCards.count();
+    const ratings = gameCards.getByTestId('game-rating');
+
+    expect(cardCount).toBeGreaterThan(0);
+    await expect(ratings).toHaveCount(cardCount);
+
+    for (let index = 0; index < cardCount; index += 1) {
+      await expect(ratings.nth(index)).toHaveText(/^[★½☆]{5}\d\.\d$/);
+    }
+  });
+
   test('should navigate to correct game details page when clicking on a game', async ({ page }) => {
     let gameId: string | null;
     let gameTitle: string | null;
