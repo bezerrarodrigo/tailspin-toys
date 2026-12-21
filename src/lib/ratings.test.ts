@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampRating, formatStarRating } from './ratings';
+import { clampRating, formatRatingValue, formatStarRating } from './ratings';
 
 describe('clampRating', () => {
     it('returns the value unchanged when within range', () => {
@@ -17,6 +17,16 @@ describe('clampRating', () => {
 describe('formatStarRating', () => {
     it('returns a not-rated message when rating is null', () => {
         expect(formatStarRating(null)).toBe('Not yet rated');
+    });
+
+    describe('formatRatingValue', () => {
+        it('shows the unrated message when rating is null', () => {
+            expect(formatRatingValue(null)).toBe('Ainda sem classificação');
+        });
+
+        it('formats the score to one decimal place', () => {
+            expect(formatRatingValue(3.5)).toBe('3.5');
+        });
     });
 
     it('renders only full and empty stars for whole numbers', () => {

@@ -13,6 +13,11 @@ export function clampRating(rating: number): number {
     return Math.min(5, Math.max(0, rating));
 }
 
+/** Formats the displayed score or the copy used when a game is unrated. */
+export function formatRatingValue(rating: number | null): string {
+    return rating === null ? 'Ainda sem classificação' : clampRating(rating).toFixed(1);
+}
+
 /**
  * Builds a star glyph string for a rating between 0 and 5.
  *
