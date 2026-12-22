@@ -43,6 +43,8 @@ npm run dev
 
 `predev` migrates and seeds the local database first. Then navigate to the [website](http://localhost:4321) to see the site!
 
+The game catalog includes category checkboxes and a publisher selector. Multiple categories are combined with OR, and the publisher selection is combined with those categories using AND.
+
 To preview a production build instead:
 
 ```bash

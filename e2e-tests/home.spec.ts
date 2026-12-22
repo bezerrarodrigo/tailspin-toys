@@ -24,4 +24,43 @@ test.describe('Home Page', () => {
     // Check that the welcome message is present using more specific locator
     await expect(page.getByText('Find your next game! And maybe even back one! Explore our collection!')).toBeVisible();
   });
+
+  test('should filter games by multiple categories', async ({ page }) => {
+    await test.step('Select Strategy and Puzzle categories', async () => {
+      await page.getByRole('checkbox', { name: 'Strategy', exact: true }).check();
+      await page.getByRole('checkbox', { name: 'Puzzle', exact: true }).check();
+    });
+
+    await test.step('Verify matching games remain visible', async () => {
+      await expect(page.getByText('DevOps Dominion', { exact: true })).toBeVisible();
+      await expect(page.getByText('Code Puzzle Chronicles', { exact: true })).toBeVisible();
+      await expect(page.getByText('Virtual Server Simulator', { exact: true })).not.toBeVisible();
+    });
+  });
+
+  test('should filter games by publisher', async ({ page }) => {
+    await test.step('Select a publisher', async () => {
+      await page.getByTestId('publisher-filter').selectOption({ label: 'CodeForge Studios' });
+    });
+
+    await test.step('Verify only that publisher is visible', async () => {
+      await expect(page.getByText('DevOps Dominion', { exact: true })).toBeVisible();
+      await expect(page.getByText('Pipeline Conquest', { exact: true })).not.toBeVisible();
+    });
+  });
+
+  test('should combine category and publisher filters', async ({ page }) => {
+    await test.step('Select Strategy and Puzzle categories with CodeForge Studios', async () => {
+      await page.getByRole('checkbox', { name: 'Strategy', exact: true }).check();
+      await page.getByRole('checkbox', { name: 'Puzzle', exact: true }).check();
+      await page.getByTestId('publisher-filter').selectOption({ label: 'CodeForge Studios' });
+    });
+
+    await test.step('Verify only matching combinations remain visible', async () => {
+      await expect(page.getByText('DevOps Dominion', { exact: true })).toBeVisible();
+      await expect(page.getByText('Code Puzzle Chronicles', { exact: true })).toBeVisible();
+      await expect(page.getByText('Server Siege', { exact: true })).not.toBeVisible();
+      await expect(page.getByText('Merge Conflict Mystery', { exact: true })).not.toBeVisible();
+    });
+  });
 });
