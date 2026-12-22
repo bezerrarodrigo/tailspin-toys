@@ -6,6 +6,9 @@ import {
     getAllGames,
     getAllGameIds,
     getGameById,
+    getAllCategories,
+    getAllPublishers,
+    getFilteredGames,
 } from './games';
 
 async function seedGames(db: Database, count: number): Promise<void> {
@@ -62,5 +65,95 @@ describe('games data-access helpers', () => {
     it('returns null for a non-existent game', async () => {
         await seedGames(db, 2);
         expect(await getGameById(db, 99999)).toBeNull();
+    });
+
+    it('returns all categories and publishers ordered by name', async () => {
+        await seedGames(db, 2);
+
+        expect((await getAllCategories(db)).map((category) => category.name)).toEqual(['Strategy']);
+        expect((await getAllPublishers(db)).map((publisher) => publisher.name)).toEqual(['Pub One']);
+    });
+
+    it('filters by one category', async () => {
+        const [strategy] = await db
+            .insert(categories)
+            .values({ name: 'Strategy', description: 'cat' })
+            .returning();
+        const [puzzle] = await db
+            .insert(categories)
+            .values({ name: 'Puzzle', description: 'cat' })
+            .returning();
+        const [publisher] = await db
+            .insert(publishers)
+            .values({ name: 'Pub One', description: 'pub' })
+            .returning();
+        await db.insert(games).values([
+            { title: 'Strategy Game', description: 'Description', categoryId: strategy.id, publisherId: publisher.id },
+            { title: 'Puzzle Game', description: 'Description', categoryId: puzzle.id, publisherId: publisher.id },
+        ]);
+
+        const filtered = await getFilteredGames(db, { categoryIds: [strategy.id], publisherId: null });
+        expect(filtered.map((game) => game.title)).toEqual(['Strategy Game']);
+    });
+
+    it('filters by multiple categories using an OR relationship', async () => {
+        const insertedCategories = await db
+            .insert(categories)
+            .values([
+                { name: 'Strategy', description: 'cat' },
+                { name: 'Puzzle', description: 'cat' },
+                { name: 'Action', description: 'cat' },
+            ])
+            .returning();
+        const [publisher] = await db
+            .insert(publishers)
+            .values({ name: 'Pub One', description: 'pub' })
+            .returning();
+        await db.insert(games).values([
+            { title: 'Strategy Game', description: 'Description', categoryId: insertedCategories[0].id, publisherId: publisher.id },
+            { title: 'Puzzle Game', description: 'Description', categoryId: insertedCategories[1].id, publisherId: publisher.id },
+            { title: 'Action Game', description: 'Description', categoryId: insertedCategories[2].id, publisherId: publisher.id },
+        ]);
+
+        const filtered = await getFilteredGames(db, {
+            categoryIds: [insertedCategories[0].id, insertedCategories[1].id],
+            publisherId: null,
+        });
+        expect(filtered.map((game) => game.title)).toEqual(['Puzzle Game', 'Strategy Game']);
+    });
+
+    it('combines category and publisher filters', async () => {
+        const [strategy] = await db
+            .insert(categories)
+            .values({ name: 'Strategy', description: 'cat' })
+            .returning();
+        const [puzzle] = await db
+            .insert(categories)
+            .values({ name: 'Puzzle', description: 'cat' })
+            .returning();
+        const insertedPublishers = await db
+            .insert(publishers)
+            .values([
+                { name: 'Pub One', description: 'pub' },
+                { name: 'Pub Two', description: 'pub' },
+            ])
+            .returning();
+        await db.insert(games).values([
+            { title: 'Matching Game', description: 'Description', categoryId: strategy.id, publisherId: insertedPublishers[0].id },
+            { title: 'Wrong Publisher', description: 'Description', categoryId: strategy.id, publisherId: insertedPublishers[1].id },
+            { title: 'Wrong Category', description: 'Description', categoryId: puzzle.id, publisherId: insertedPublishers[0].id },
+        ]);
+
+        const filtered = await getFilteredGames(db, {
+            categoryIds: [strategy.id],
+            publisherId: insertedPublishers[0].id,
+        });
+        expect(filtered.map((game) => game.title)).toEqual(['Matching Game']);
+    });
+
+    it('returns no games when a filter matches nothing', async () => {
+        await seedGames(db, 2);
+        const filtered = await getFilteredGames(db, { categoryIds: [99999], publisherId: null });
+        expect(filtered).toEqual([]);
     });
 });
